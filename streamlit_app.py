@@ -878,6 +878,11 @@ with right_panel:
 # 9. PREDICTION API INTEGRATION
 # ==========================================================
 
+
+# ==========================================================
+# 9. PREDICTION API INTEGRATION
+# ==========================================================
+
 if submitted:
 
     payload = {
@@ -901,6 +906,7 @@ if submitted:
             response = requests.post(
                 API_URL,
                 json=payload,
+                headers={"Content-Type": "application/json"},
                 timeout=30
             )
 
@@ -912,13 +918,8 @@ if submitted:
             probability = result.get("probability")
 
             st.divider()
-
-            st.markdown(
-                '<div class="result-heading">Prediction Analysis</div>',
-                unsafe_allow_html=True
-            )
-
-            st.caption("MODEL GENERATED OUTPUT")
+            st.markdown("## Prediction Analysis")
+            st.success("Prediction generated successfully!")
 
             result_col1, result_col2 = st.columns(2)
 
@@ -943,24 +944,18 @@ if submitted:
             if prediction == 1:
                 st.warning(
                     "The model predicted class 1. "
-                    "This result is not a clinical diagnosis."
+                    "This is not a clinical diagnosis."
                 )
+
             elif prediction == 0:
                 st.info(
                     "The model predicted class 0. "
-                    "This result does not rule out depression."
-                )
-            else:
-                st.warning(
-                    f"The model returned an unexpected class: {prediction}"
+                    "This does not rule out depression."
                 )
 
-            if probability is not None:
-                if 0 <= probability <= 1:
-                    st.markdown("#### Class 1 Probability")
-                    st.progress(float(probability))
-                else:
-                    st.warning("The API returned an invalid probability.")
+            if probability is not None and 0 <= probability <= 1:
+                st.markdown("#### Class 1 Probability")
+                st.progress(float(probability))
 
             st.markdown("#### Model Response")
 
@@ -970,21 +965,29 @@ if submitted:
             st.caption(result.get("disclaimer", ""))
 
         else:
-            st.error(
-                f"API Error {response.status_code}: {response.text}"
-            )
+            st.error(f"API Error: {response.status_code}")
+
+            try:
+                st.json(response.json())
+            except ValueError:
+                st.code(response.text)
 
     except requests.exceptions.ConnectionError:
-        st.error(
-            "Unable to connect to FastAPI. "
-            "Please check whether your backend is running."
-        )
+        st.error("FastAPI backend is not reachable.")
 
     except requests.exceptions.Timeout:
-        st.error("Request timed out. Please try again.")
+        st.error("API request timed out.")
 
-    except (ValueError, KeyError, TypeError):
-        st.error("Invalid response received from the prediction API.")
+    except requests.exceptions.RequestException as e:
+        st.error(f"Request failed: {e}")
+
+    except (ValueError, KeyError, TypeError) as e:
+        st.error(f"Invalid API response: {e}")
+
+
+# ==========================================================
+# 10. FOOTER
+# ==========================================================
 
 
 # ==========================================================
